@@ -12,6 +12,29 @@ exports.getMyServices = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+exports.getRecommendedServices = async (req, res, next) => {
+  try {
+    const user = req.user;
+    const services = await Service.find({ approvalStatus: 'approved', isActive: true })
+      .populate('providerId', 'displayName qualification ratingSummary verificationStatus city state')
+      .populate('categoryId', 'name slug')
+      .limit(80)
+      .lean();
+    const profile = `${user.businessType || ''} ${user.gstin ? 'gst registered' : 'gst pending'} ${user.udyamNumber ? 'udyam registered' : 'udyam pending'}`.toLowerCase();
+    const scored = services.map((service) => {
+      const haystack = `${service.title} ${service.description} ${(service.tags || []).join(' ')} ${service.categoryId?.name || ''}`.toLowerCase();
+      let score = service.ratingSummary?.average || 0;
+      if (!user.gstin && /(gst|indirect tax|registration)/.test(haystack)) score += 5;
+      if (!user.udyamNumber && /udyam|msme/.test(haystack)) score += 4;
+      if (['pvt_ltd', 'llp'].includes(user.businessType) && /(roc|company|annual compliance|corporate)/.test(haystack)) score += 5;
+      if (user.businessType === 'proprietorship' && /(bookkeeping|itr|income tax|tds)/.test(haystack)) score += 3;
+      if (profile.includes('gst registered') && /gst registration/.test(haystack)) score -= 2;
+      return { ...service, recommendationScore: score };
+    }).sort((a, b) => b.recommendationScore - a.recommendationScore).slice(0, 6);
+    res.json({ success: true, data: scored });
+  } catch (err) { next(err); }
+};
+
 exports.getServices = async (req, res, next) => {
   try {
     const { category, pricingType, minPrice, maxPrice, search, sort = '-createdAt', page = 1, limit = 12, approvalStatus } = req.query;

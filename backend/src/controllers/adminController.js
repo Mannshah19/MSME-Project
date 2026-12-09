@@ -85,6 +85,28 @@ exports.getAllPayments = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+exports.updatePayoutStatus = async (req, res, next) => {
+  try {
+    const { payoutStatus } = req.body;
+    if (!['pending', 'processed', 'failed'].includes(payoutStatus))
+      return res.status(400).json({ success: false, message: 'Invalid payout status' });
+
+    const payment = await Payment.findById(req.params.id);
+    if (!payment) return res.status(404).json({ success: false, message: 'Payment not found' });
+    if (payment.status !== 'paid') return res.status(400).json({ success: false, message: 'Only paid transactions can be paid out' });
+
+    payment.payoutStatus = payoutStatus;
+    payment.payoutProcessedAt = payoutStatus === 'processed' ? new Date() : undefined;
+    await payment.save();
+
+    const provider = await Provider.findById(payment.providerId).select('userId displayName');
+    if (provider?.userId)
+      await createNotification({ userId: provider.userId, type: 'payment_success', title: 'Payout Status Updated', message: `Your payout for ₹${payment.providerAmount} is marked ${payoutStatus}.`, link: '/provider/earnings', relatedId: payment._id });
+
+    res.json({ success: true, data: payment });
+  } catch (err) { next(err); }
+};
+
 exports.getAllServices = async (req, res, next) => {
   try {
     const { approvalStatus = 'pending', page = 1, limit = 50 } = req.query;

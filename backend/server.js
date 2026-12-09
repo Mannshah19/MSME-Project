@@ -36,6 +36,7 @@ app.use('/api/reviews', require('./src/routes/reviews'));
 app.use('/api/complaints', require('./src/routes/complaints'));
 app.use('/api/delayed-payments', require('./src/routes/delayedPayments'));
 app.use('/api/notifications', require('./src/routes/notifications'));
+app.use('/api/assistant', require('./src/routes/assistant'));
 app.use('/api/admin', require('./src/routes/admin'));
 
 app.get('/api/health', (req, res) => {

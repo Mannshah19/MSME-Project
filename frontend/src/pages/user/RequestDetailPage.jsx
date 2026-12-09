@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { useSelector } from "react-redux";
 import { requestAPI, reviewAPI } from "@/api";
 import { MainLayout } from "@/components/layout";
+import RequestMessages from "@/components/RequestMessages";
 import { Spinner, Avatar, StarRating } from "@/components/ui";
 import {
   formatCurrency,
@@ -354,6 +355,8 @@ export default function RequestDetailPage() {
               </div>
             )}
 
+            <RequestMessages requestId={id} />
+
             {deliverables.length > 0 && (
               <div className="card border-emerald-200 bg-emerald-50">
                 <h2 className="font-semibold text-emerald-800 mb-4 flex items-center gap-2">
@@ -494,21 +497,14 @@ export default function RequestDetailPage() {
                         .includes(doc.docName?.toLowerCase()),
                     );
                     return (
-                      <div key={i} className="flex items-center gap-2 text-sm">
+                      <div key={i} className="flex items-start gap-2 text-sm">
                         {uploaded ? (
                           <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0" />
                         ) : (
                           <AlertCircle className="w-4 h-4 text-orange-400 shrink-0" />
                         )}
-                        <span
-                          className={
-                            uploaded
-                              ? "text-gray-500 line-through"
-                              : "text-gray-700"
-                          }
-                        >
-                          {doc.docName}
-                        </span>
+                        <div className="min-w-0 flex-1"><span className={uploaded ? "text-gray-500 line-through" : "text-gray-700"}>{doc.docName}</span>{uploaded?.remarks && <p className="mt-1 text-xs text-[#a94f30]">{uploaded.remarks}</p>}</div>
+                        {uploaded && <span className={`badge text-xs ${VERIFICATION_COLORS[uploaded.verificationStatus]}`}>{uploaded.verificationStatus.replace("_", " ")}</span>}
                         {doc.required && !uploaded && (
                           <span className="badge badge-red text-xs">
                             Required

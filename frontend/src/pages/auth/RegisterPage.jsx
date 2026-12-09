@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -29,6 +30,7 @@ export default function RegisterPage() {
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
   const dispatch = useDispatch();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { loading, error, user } = useSelector((s) => s.auth);
 
@@ -57,7 +59,10 @@ export default function RegisterPage() {
     }
   }, [error, dispatch]);
 
-  const onSubmit = (data) => dispatch(registerUser({ ...data, role }));
+  const onSubmit = (data) => {
+    queryClient.clear();
+    dispatch(registerUser({ ...data, role }));
+  };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f7f3ec] p-4">

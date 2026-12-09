@@ -24,6 +24,7 @@ export default function ProfilePage() {
           businessName: user.businessName,
           gstin: user.gstin,
           udyamNumber: user.udyamNumber,
+          businessType: user.businessType,
         }
       : {},
   });
@@ -129,6 +130,17 @@ export default function ProfilePage() {
                     placeholder="UDYAM-XX-00-0000000"
                     className="input-field"
                   />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1.5 block text-sm font-medium text-gray-700">Business structure</label>
+                  <select {...regProfile("businessType")} className="input-field">
+                    <option value="">Select business structure</option>
+                    <option value="proprietorship">Proprietorship</option>
+                    <option value="partnership">Partnership</option>
+                    <option value="pvt_ltd">Private limited company</option>
+                    <option value="llp">LLP</option>
+                    <option value="other">Other</option>
+                  </select>
                 </div>
               </>
             )}

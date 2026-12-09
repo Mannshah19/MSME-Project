@@ -16,13 +16,14 @@ import {
 } from "lucide-react";
 import { logout } from "@/store/slices/authSlice";
 import { Avatar } from "@/components/ui";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { notificationAPI } from "@/api";
 
 export default function Navbar() {
   const { user } = useSelector((s) => s.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
@@ -36,6 +37,7 @@ export default function Navbar() {
   const unread = notifData?.unreadCount || 0;
 
   const handleLogout = () => {
+    queryClient.clear();
     dispatch(logout());
     navigate("/");
   };

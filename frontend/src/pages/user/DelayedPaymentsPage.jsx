@@ -12,6 +12,7 @@ import {
   Settings,
   Trash2,
   ExternalLink,
+  ShieldCheck,
 } from "lucide-react";
 import { delayedPaymentAPI } from "@/api";
 import { DashboardLayout } from "@/components/layout";
@@ -22,6 +23,7 @@ import { formatCurrency, formatDate } from "@/utils/helpers";
 const links = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Overview", end: true },
   { to: "/dashboard/requests", icon: FileText, label: "Requests" },
+  { to: "/dashboard/passport", icon: ShieldCheck, label: "Business Passport" },
   {
     to: "/dashboard/subscriptions",
     icon: CalendarDays,

@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
 import { adminAPI } from "@/api";
 import { DashboardLayout } from "@/components/layout";
 import Sidebar from "@/components/layout/Sidebar";
@@ -33,9 +34,20 @@ const STATUS_COLORS = {
 };
 
 export default function AdminPaymentsPage() {
+  const queryClient = useQueryClient();
   const { data, isLoading } = useQuery({
     queryKey: ["admin-payments"],
     queryFn: () => adminAPI.getPayments().then((r) => r.data),
+  });
+
+  const payoutMutation = useMutation({
+    mutationFn: ({ id, payoutStatus }) =>
+      adminAPI.updatePayoutStatus(id, payoutStatus),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin-payments"] });
+      toast.success("Payout status updated");
+    },
+    onError: (err) => toast.error(err.response?.data?.message || "Could not update payout"),
   });
 
   const payments = data?.data || [];
@@ -107,6 +119,9 @@ export default function AdminPaymentsPage() {
                   <th className="text-left py-3 px-2 text-xs font-semibold text-gray-500 uppercase">
                     Date
                   </th>
+                  <th className="text-left py-3 px-2 text-xs font-semibold text-gray-500 uppercase">
+                    Payout
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -139,6 +154,23 @@ export default function AdminPaymentsPage() {
                     </td>
                     <td className="py-3 px-2 text-gray-500">
                       {formatDate(p.paidAt || p.createdAt)}
+                    </td>
+                    <td className="py-3 px-2">
+                      <select
+                        value={p.payoutStatus || "pending"}
+                        onChange={(event) =>
+                          payoutMutation.mutate({
+                            id: p._id,
+                            payoutStatus: event.target.value,
+                          })
+                        }
+                        disabled={p.status !== "paid" || payoutMutation.isPending}
+                        className="input py-1.5 text-xs"
+                      >
+                        <option value="pending">Pending</option>
+                        <option value="processed">Processed</option>
+                        <option value="failed">Failed</option>
+                      </select>
                     </td>
                   </tr>
                 ))}

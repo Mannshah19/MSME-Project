@@ -1,5 +1,6 @@
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import AssistantWidget from "../AssistantWidget";
 
 export function MainLayout({ children }) {
   return (
@@ -7,6 +8,7 @@ export function MainLayout({ children }) {
       <Navbar />
       <main className="flex-1">{children}</main>
       <Footer />
+      <AssistantWidget />
     </div>
   );
 }
@@ -21,6 +23,7 @@ export function DashboardLayout({ children, sidebar }) {
           <main className="flex-1 min-w-0">{children}</main>
         </div>
       </div>
+      <AssistantWidget />
     </div>
   );
 }

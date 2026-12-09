@@ -18,6 +18,7 @@ const ResetPasswordPage = lazy(() => import("@/pages/auth/ResetPasswordPage"));
 const NotificationsPage = lazy(() => import("@/pages/NotificationsPage"));
 
 const UserDashboard = lazy(() => import("@/pages/user/UserDashboard"));
+const BusinessPassportPage = lazy(() => import("@/pages/user/BusinessPassportPage"));
 const RequestDetailPage = lazy(() => import("@/pages/user/RequestDetailPage"));
 const ComplaintsPage = lazy(() => import("@/pages/user/ComplaintsPage"));
 const ProfilePage = lazy(() => import("@/pages/user/ProfilePage"));
@@ -137,6 +138,14 @@ export default function App() {
             element={
               <ProtectedRoute roles={["user"]}>
                 <UserRequestsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/passport"
+            element={
+              <ProtectedRoute roles={["user"]}>
+                <BusinessPassportPage />
               </ProtectedRoute>
             }
           />

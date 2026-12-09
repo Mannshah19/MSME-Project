@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { useSelector } from "react-redux";
-import { requestAPI, subscriptionAPI } from "@/api";
+import { requestAPI, serviceAPI, subscriptionAPI } from "@/api";
 import { DashboardLayout } from "@/components/layout";
 import Sidebar from "@/components/layout/Sidebar";
 import { StatCard, EmptyState, Spinner } from "@/components/ui";
@@ -22,12 +22,14 @@ import {
   Settings,
   MessageSquare,
   CalendarDays,
+  ShieldCheck,
   AlertTriangle,
 } from "lucide-react";
 
 const sidebarLinks = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Overview", end: true },
   { to: "/dashboard/requests", icon: FileText, label: "Requests" },
+  { to: "/dashboard/passport", icon: ShieldCheck, label: "Business Passport" },
   { to: "/dashboard/subscriptions", icon: RefreshCw, label: "Subscriptions" },
   {
     to: "/dashboard/calendar",
@@ -55,6 +57,10 @@ export default function UserDashboard() {
   const { data: subData } = useQuery({
     queryKey: ["my-subscriptions"],
     queryFn: () => subscriptionAPI.getMy().then((r) => r.data),
+  });
+  const { data: recommendationData } = useQuery({
+    queryKey: ["recommended-services"],
+    queryFn: () => serviceAPI.getRecommended().then((r) => r.data),
   });
 
   const activeRequests =
@@ -212,6 +218,13 @@ export default function UserDashboard() {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {(recommendationData?.data || []).length > 0 && (
+          <div className="card">
+            <div className="mb-5 flex items-center justify-between"><div><h2 className="font-semibold text-[#04151f]">Useful next services</h2><p className="mt-1 text-xs text-[#657276]">Based on the business details in your profile.</p></div><Link to="/services" className="text-sm font-semibold text-[#c44900] hover:underline">Browse all</Link></div>
+            <div className="grid gap-3 md:grid-cols-3">{recommendationData.data.slice(0, 3).map((service) => <Link key={service._id} to={`/services/${service._id}`} className="border border-[#e5ded3] bg-[#fffdf9] p-4 transition-colors hover:border-[#c44900] hover:bg-[#fdf6ef]"><p className="text-sm font-semibold text-[#183a37]">{service.title}</p><p className="mt-2 line-clamp-2 text-xs leading-5 text-[#75685d]">{service.description}</p><p className="mt-3 text-sm font-bold text-[#276543]">{formatCurrency(service.price)}</p></Link>)}</div>
           </div>
         )}
       </div>

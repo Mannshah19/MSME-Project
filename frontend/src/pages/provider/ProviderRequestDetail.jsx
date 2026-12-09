@@ -5,6 +5,7 @@ import { useDropzone } from "react-dropzone";
 import toast from "react-hot-toast";
 import { requestAPI, providerAPI } from "@/api";
 import { MainLayout } from "@/components/layout";
+import RequestMessages from "@/components/RequestMessages";
 import { Spinner } from "@/components/ui";
 import {
   formatCurrency,
@@ -291,6 +292,8 @@ export default function ProviderRequestDetail() {
             </div>
           </div>
         </div>
+
+        <RequestMessages requestId={id} />
       </div>
     </MainLayout>
   );

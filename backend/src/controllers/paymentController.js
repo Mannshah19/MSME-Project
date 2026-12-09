@@ -4,6 +4,7 @@ const Payment = require('../models/Payment');
 const User = require('../models/User');
 const ServiceRequest = require('../models/ServiceRequest');
 const Subscription = require('../models/Subscription');
+const WebhookEvent = require('../models/WebhookEvent');
 const { createNotification } = require('../utils/notification');
 const { ensureSubscriptionRequest, processSubscriptionCharge } = require('./subscriptionController');
 const { sendEmail, emailTemplates } = require('../utils/email');
@@ -191,6 +192,18 @@ exports.handleWebhook = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Invalid webhook signature' });
 
     const event = req.body?.event;
+    const eventId = req.get('x-razorpay-event-id');
+    let webhookRecord = null;
+    if (eventId) {
+      const existingEvent = await WebhookEvent.findOne({ eventId });
+      if (existingEvent?.processed) return res.json({ success: true, duplicate: true });
+      try {
+        webhookRecord = existingEvent || await WebhookEvent.create({ eventId, event });
+      } catch (err) {
+        if (err.code === 11000) webhookRecord = await WebhookEvent.findOne({ eventId });
+        else throw err;
+      }
+    }
     const paymentEntity = req.body?.payload?.payment?.entity;
     const subscriptionEntity = req.body?.payload?.subscription?.entity;
     const orderId = paymentEntity?.order_id;
@@ -215,6 +228,11 @@ exports.handleWebhook = async (req, res, next) => {
         await Subscription.findOneAndUpdate({ razorpaySubscriptionId: subscriptionEntity.id }, { status: subscriptionStatus, autoRenew: subscriptionStatus === 'active' });
       if (event === 'subscription.charged')
         await processSubscriptionCharge({ subscriptionEntity, paymentEntity });
+    }
+
+    if (webhookRecord) {
+      webhookRecord.processed = true;
+      await webhookRecord.save();
     }
 
     res.json({ success: true });

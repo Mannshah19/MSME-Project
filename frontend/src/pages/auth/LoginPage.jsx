@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -17,6 +18,7 @@ const schema = z.object({
 
 export default function LoginPage() {
   const dispatch = useDispatch();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { loading, error, user } = useSelector((s) => s.auth);
   const [showPass, setShowPass] = useState(false);
@@ -46,7 +48,10 @@ export default function LoginPage() {
     }
   }, [error, dispatch]);
 
-  const onSubmit = (data) => dispatch(loginUser(data));
+  const onSubmit = (data) => {
+    queryClient.clear();
+    dispatch(loginUser(data));
+  };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f7f3ec] p-4">

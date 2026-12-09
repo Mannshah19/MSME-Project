@@ -21,6 +21,7 @@ export const categoryAPI = {
 
 export const serviceAPI = {
   getAll: (params) => api.get("/services", { params }),
+  getRecommended: () => api.get("/services/recommended"),
   getMine: () => api.get("/services/my"),
   getById: (id) => api.get(`/services/${id}`),
   create: (data) => api.post("/services", data),
@@ -42,6 +43,8 @@ export const requestAPI = {
     api.post(`/requests/${requestId}/deliverable`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
     }),
+  getMessages: (requestId) => api.get(`/requests/${requestId}/messages`),
+  sendMessage: (requestId, body) => api.post(`/requests/${requestId}/messages`, { body }),
 };
 
 export const providerAPI = {
@@ -101,6 +104,10 @@ export const notificationAPI = {
   markOneRead: (id) => api.patch(`/notifications/${id}/read`),
 };
 
+export const assistantAPI = {
+  chat: (message) => api.post('/assistant/chat', { message }),
+};
+
 export const adminAPI = {
   getDashboard: () => api.get("/admin/dashboard"),
   getServices: (params) => api.get("/admin/services", { params }),
@@ -109,6 +116,8 @@ export const adminAPI = {
     api.patch(`/admin/providers/${id}/verify`, data),
   getRequests: (params) => api.get("/admin/requests", { params }),
   getPayments: () => api.get("/admin/payments"),
+  updatePayoutStatus: (id, payoutStatus) =>
+    api.patch(`/admin/payments/${id}/payout`, { payoutStatus }),
   approveService: (id, data) =>
     api.patch(`/admin/services/${id}/approve`, data),
   getUsers: (params) => api.get("/admin/users", { params }),
