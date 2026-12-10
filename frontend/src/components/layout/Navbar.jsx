@@ -97,7 +97,7 @@ export default function Navbar() {
                 >
                   <Bell className="h-5 w-5 text-[#75685d]" />
                   {unread > 0 && (
-                    <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#bd5b36] text-xs font-medium text-white">
+                    <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#c44900] text-xs font-medium text-white">
                       {unread > 9 ? "9+" : unread}
                     </span>
                   )}
@@ -177,6 +177,7 @@ export default function Navbar() {
             )}
 
             <button
+              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
               className="rounded-xl p-2 text-[#183b35] hover:bg-[#f7f3ec] md:hidden"
               onClick={() => setMenuOpen(!menuOpen)}
             >

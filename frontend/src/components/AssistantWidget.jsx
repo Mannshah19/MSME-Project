@@ -53,7 +53,7 @@ export default function AssistantWidget() {
           </motion.section>
         )}
       </AnimatePresence>
-      <button onClick={() => setOpen((value) => !value)} aria-label={open ? 'Close VyaparSetu Guide' : 'Open VyaparSetu Guide'} className="flex items-center gap-2 bg-[#183a37] px-4 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(4,21,31,.18)] transition-colors hover:bg-[#04151f]">{open ? <ChevronDown className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />} {open ? 'Minimise' : 'Ask the Guide'}</button>
+      <button onClick={() => setOpen((value) => !value)} aria-label={open ? 'Minimise' : 'Ask the Guide'} className="flex items-center gap-2 bg-[#183a37] px-4 py-3 text-sm font-semibold text-white shadow-[0_10px_30px_rgba(4,21,31,.18)] transition-colors hover:bg-[#04151f]">{open ? <ChevronDown className="h-4 w-4" /> : <MessageCircle className="h-4 w-4" />} {open ? 'Minimise' : 'Ask the Guide'}</button>
     </div>
   );
 }

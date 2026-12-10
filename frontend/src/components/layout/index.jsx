@@ -1,6 +1,16 @@
+import { lazy, Suspense } from "react";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
-import AssistantWidget from "../AssistantWidget";
+
+const AssistantWidget = lazy(() => import("../AssistantWidget"));
+
+function AssistantSlot() {
+  return (
+    <Suspense fallback={null}>
+      <AssistantWidget />
+    </Suspense>
+  );
+}
 
 export function MainLayout({ children }) {
   return (
@@ -8,7 +18,7 @@ export function MainLayout({ children }) {
       <Navbar />
       <main className="flex-1">{children}</main>
       <Footer />
-      <AssistantWidget />
+      <AssistantSlot />
     </div>
   );
 }
@@ -23,7 +33,7 @@ export function DashboardLayout({ children, sidebar }) {
           <main className="flex-1 min-w-0">{children}</main>
         </div>
       </div>
-      <AssistantWidget />
+      <AssistantSlot />
     </div>
   );
 }

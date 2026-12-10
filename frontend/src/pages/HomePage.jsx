@@ -82,7 +82,7 @@ function ServiceCard({ service, fallback }) {
           <p className="text-xl font-bold text-[#04151f]">
             {service.price === 0 ? "No fee" : formatCurrency(service.price)}
           </p>
-          <p className="mt-1 text-xs text-[#879395]">
+          <p className="mt-1 text-xs text-[#5f686a]">
             {service.price === 0 ? "Government fee" : "starting price"}
           </p>
         </div>

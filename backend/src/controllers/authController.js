@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const Provider = require('../models/Provider');
 const { generateToken } = require('../utils/generateToken');
@@ -63,6 +64,10 @@ exports.updateProfile = async (req, res, next) => {
 
 exports.forgotPassword = async (req, res, next) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({ success: false, message: 'Database is temporarily unavailable. Please try again shortly.' });
+    }
+
     const emailAddress = req.body.email?.trim().toLowerCase();
     const user = await User.findOne({ email: emailAddress });
     if (!user) return res.status(404).json({ success: false, message: 'No account with that email' });
@@ -73,7 +78,15 @@ exports.forgotPassword = async (req, res, next) => {
     await user.save({ validateBeforeSave: false });
 
     const resetUrl = `${process.env.CLIENT_URL}/reset-password/${resetToken}`;
-    const sent = await sendEmail({ to: user.email, subject: 'Password Reset - VyaparSetu', html: emailTemplates.passwordReset(resetUrl) });
+    let sent = false;
+    try {
+      sent = await sendEmail({ to: user.email, subject: 'Password Reset - VyaparSetu', html: emailTemplates.passwordReset(resetUrl) });
+    } catch (emailError) {
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpire = undefined;
+      await user.save({ validateBeforeSave: false });
+      throw emailError;
+    }
     if (!sent) return res.status(503).json({ success: false, message: 'Password reset email is not configured yet' });
 
     res.json({ success: true, message: 'Password reset email sent' });

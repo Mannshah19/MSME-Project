@@ -123,7 +123,14 @@ exports.searchProviders = async (req, res, next) => {
     if (qualification) query.qualification = qualification;
     if (city) query.city = new RegExp(city, 'i');
     if (state) query.state = new RegExp(state, 'i');
-    if (specialisation) query.specialisations = specialisation;
+    if (specialisation) {
+      const term = new RegExp(specialisation.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      query.$or = [
+        { displayName: term },
+        { qualification: term },
+        { specialisations: term },
+      ];
+    }
 
     const providers = await Provider.find(query)
       .populate('userId', 'name avatar')

@@ -159,7 +159,7 @@ export default function ServicesPage() {
                 <SlidersHorizontal className="w-4 h-4" />
                 Filters
                 {activeCount > 0 && (
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#bd5b36] text-xs font-bold text-white">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#c44900] text-xs font-bold text-white">
                     {activeCount}
                   </span>
                 )}
