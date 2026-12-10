@@ -35,6 +35,7 @@ export default function AdminProvidersPage() {
   const [statusFilter, setStatusFilter] = useState("pending");
   const [selectedProvider, setSelectedProvider] = useState(null);
   const [remarks, setRemarks] = useState("");
+  const [pendingAction, setPendingAction] = useState(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-providers", statusFilter],
@@ -43,8 +44,10 @@ export default function AdminProvidersPage() {
   });
 
   const verifyProvider = useMutation({
-    mutationFn: ({ id, verificationStatus, verificationRemarks }) =>
-      adminAPI.verifyProvider(id, { verificationStatus, verificationRemarks }),
+    mutationFn: ({ id, verificationStatus, verificationRemarks }) => {
+      setPendingAction({ id, status: verificationStatus });
+      return adminAPI.verifyProvider(id, { verificationStatus, verificationRemarks });
+    },
     onSuccess: () => {
       toast.success("Provider status updated");
       qc.invalidateQueries(["admin-providers"]);
@@ -52,6 +55,7 @@ export default function AdminProvidersPage() {
       setRemarks("");
     },
     onError: () => toast.error("Action failed"),
+    onSettled: () => setPendingAction(null),
   });
 
   return (
@@ -129,13 +133,15 @@ export default function AdminProvidersPage() {
                             verificationStatus: "verified",
                           })
                         }
-                        className="flex items-center gap-1.5 text-xs px-3 py-2 bg-emerald-100 text-emerald-700 rounded-xl font-medium hover:bg-emerald-200 transition-colors"
+                        disabled={verifyProvider.isPending}
+                        className="flex items-center gap-1.5 text-xs px-3 py-2 bg-emerald-100 text-emerald-700 rounded-xl font-medium hover:bg-emerald-200 transition-colors disabled:opacity-60 disabled:cursor-wait"
                       >
-                        <Check className="w-3.5 h-3.5" /> Approve
+                        {pendingAction?.id === provider._id && pendingAction.status === "verified" ? <Spinner size="sm" /> : <Check className="w-3.5 h-3.5" />} {pendingAction?.id === provider._id && pendingAction.status === "verified" ? "Approving" : "Approve"}
                       </button>
                       <button
                         onClick={() => setSelectedProvider(provider)}
-                        className="flex items-center gap-1.5 text-xs px-3 py-2 bg-red-100 text-red-700 rounded-xl font-medium hover:bg-red-200 transition-colors"
+                        disabled={verifyProvider.isPending}
+                        className="flex items-center gap-1.5 text-xs px-3 py-2 bg-red-100 text-red-700 rounded-xl font-medium hover:bg-red-200 transition-colors disabled:opacity-60 disabled:cursor-wait"
                       >
                         <X className="w-3.5 h-3.5" /> Reject
                       </button>
@@ -150,7 +156,8 @@ export default function AdminProvidersPage() {
                           verificationRemarks: "Suspended by admin",
                         })
                       }
-                      className="text-xs px-3 py-2 bg-orange-100 text-orange-700 rounded-xl font-medium hover:bg-orange-200 transition-colors shrink-0"
+                      disabled={verifyProvider.isPending}
+                      className="text-xs px-3 py-2 bg-orange-100 text-orange-700 rounded-xl font-medium hover:bg-orange-200 transition-colors shrink-0 disabled:opacity-60 disabled:cursor-wait"
                     >
                       Suspend
                     </button>

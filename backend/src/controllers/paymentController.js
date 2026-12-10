@@ -1,19 +1,11 @@
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
 const Payment = require('../models/Payment');
-const User = require('../models/User');
 const ServiceRequest = require('../models/ServiceRequest');
 const Subscription = require('../models/Subscription');
 const WebhookEvent = require('../models/WebhookEvent');
 const { createNotification } = require('../utils/notification');
 const { ensureSubscriptionRequest, processSubscriptionCharge } = require('./subscriptionController');
-const { sendEmail, emailTemplates } = require('../utils/email');
-
-const sendPaymentConfirmation = async (payment) => {
-  const user = await User.findById(payment.userId).select('name email');
-  if (!user?.email) return;
-  await sendEmail({ to: user.email, subject: 'Payment received - VyaparSetu', html: emailTemplates.paymentConfirmation(user.name, payment.amount, payment.gatewayPaymentId || payment._id) }).catch(() => {});
-};
 
 const markPaymentCaptured = async (payment, paymentId) => {
   if (!payment || payment.status === 'paid') return payment;
@@ -38,7 +30,14 @@ const markPaymentCaptured = async (payment, paymentId) => {
     }
   }
 
-  await sendPaymentConfirmation(updated);
+  void createNotification({
+    userId: updated.userId,
+    type: 'payment_success',
+    title: 'Payment Successful',
+    message: `Payment of ₹${updated.amount} confirmed. Please upload your documents.`,
+    link: updated.requestId ? `/requests/${updated.requestId}` : '/subscriptions',
+    relatedId: updated._id,
+  });
 
   return updated;
 };
@@ -159,9 +158,14 @@ exports.verifyPayment = async (req, res, next) => {
       }
     }
 
-    if (!wasAlreadyPaid) await sendPaymentConfirmation(payment);
-
-    await createNotification({ userId: req.user._id, type: 'payment_success', title: 'Payment Successful', message: `Payment of ₹${payment.amount} confirmed. Please upload your documents.`, link: payment.requestId ? `/requests/${payment.requestId}` : `/subscriptions`, relatedId: payment._id });
+    void createNotification({
+      userId: payment.userId,
+      type: 'payment_success',
+      title: 'Payment Successful',
+      message: `Payment of ₹${payment.amount} confirmed. Please upload your documents.`,
+      link: payment.requestId ? `/requests/${payment.requestId}` : '/subscriptions',
+      relatedId: payment._id,
+    });
 
     res.json({ success: true, data: payment });
   } catch (err) { next(err); }

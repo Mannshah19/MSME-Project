@@ -32,6 +32,7 @@ const sidebarLinks = [
 export default function AdminServicesPage() {
   const qc = useQueryClient();
   const [filter, setFilter] = useState("pending");
+  const [pendingAction, setPendingAction] = useState(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-services", filter],
@@ -42,13 +43,16 @@ export default function AdminServicesPage() {
   });
 
   const approve = useMutation({
-    mutationFn: ({ id, approvalStatus }) =>
-      adminAPI.approveService(id, { approvalStatus }),
+    mutationFn: ({ id, approvalStatus }) => {
+      setPendingAction({ id, status: approvalStatus });
+      return adminAPI.approveService(id, { approvalStatus });
+    },
     onSuccess: () => {
       toast.success("Service status updated");
       qc.invalidateQueries(["admin-services"]);
     },
     onError: () => toast.error("Action failed"),
+    onSettled: () => setPendingAction(null),
   });
 
   return (
@@ -114,9 +118,10 @@ export default function AdminServicesPage() {
                             approvalStatus: "approved",
                           })
                         }
-                        className="flex items-center gap-1.5 text-xs px-3 py-2 bg-emerald-100 text-emerald-700 rounded-xl font-medium hover:bg-emerald-200 transition-colors"
+                        disabled={approve.isPending}
+                        className="flex items-center gap-1.5 text-xs px-3 py-2 bg-emerald-100 text-emerald-700 rounded-xl font-medium hover:bg-emerald-200 transition-colors disabled:opacity-60 disabled:cursor-wait"
                       >
-                        <Check className="w-3.5 h-3.5" /> Approve
+                        {pendingAction?.id === service._id && pendingAction.status === "approved" ? <Spinner size="sm" /> : <Check className="w-3.5 h-3.5" />} {pendingAction?.id === service._id && pendingAction.status === "approved" ? "Approving" : "Approve"}
                       </button>
                       <button
                         onClick={() =>
@@ -125,9 +130,10 @@ export default function AdminServicesPage() {
                             approvalStatus: "rejected",
                           })
                         }
-                        className="flex items-center gap-1.5 text-xs px-3 py-2 bg-red-100 text-red-700 rounded-xl font-medium hover:bg-red-200 transition-colors"
+                        disabled={approve.isPending}
+                        className="flex items-center gap-1.5 text-xs px-3 py-2 bg-red-100 text-red-700 rounded-xl font-medium hover:bg-red-200 transition-colors disabled:opacity-60 disabled:cursor-wait"
                       >
-                        <X className="w-3.5 h-3.5" /> Reject
+                        {pendingAction?.id === service._id && pendingAction.status === "rejected" ? <Spinner size="sm" /> : <X className="w-3.5 h-3.5" />} {pendingAction?.id === service._id && pendingAction.status === "rejected" ? "Rejecting" : "Reject"}
                       </button>
                     </div>
                   )}

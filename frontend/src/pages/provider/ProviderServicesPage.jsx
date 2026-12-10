@@ -79,9 +79,61 @@ export default function ProviderServicesPage() {
 
   const pricingType = watch("pricingType");
 
+  const resetServiceForm = () => reset({
+    title: "",
+    description: "",
+    categoryId: "",
+    pricingType: "",
+    price: "",
+    billingCycle: "monthly",
+    turnaroundDays: "",
+    requiredDocs: [{ docName: "", required: true }],
+    taskTemplate: [{ title: "", order: 1 }],
+    deliverables: [""],
+  });
+
+  const openEdit = (service) => {
+    setEditingId(service._id);
+    reset({
+      title: service.title || "",
+      description: service.description || "",
+      categoryId: service.categoryId?._id || service.categoryId || "",
+      pricingType: service.pricingType || "",
+      price: service.price ?? "",
+      billingCycle: service.billingCycle || "monthly",
+      turnaroundDays: service.turnaroundDays ?? "",
+      requiredDocs: service.requiredDocs?.length
+        ? service.requiredDocs.map((doc) => ({
+            docName: doc.docName || "",
+            required: doc.required !== false,
+          }))
+        : [{ docName: "", required: true }],
+      taskTemplate: service.taskTemplate?.length
+        ? service.taskTemplate.map((task, index) => ({
+            title: task.title || "",
+            order: task.order || index + 1,
+            description: task.description || "",
+          }))
+        : [{ title: "", order: 1 }],
+      deliverables: service.deliverables?.length ? service.deliverables : [""],
+    });
+    setShowForm(true);
+  };
+
   const createService = useMutation({
-    mutationFn: (data) =>
-      editingId ? serviceAPI.update(editingId, data) : serviceAPI.create(data),
+    mutationFn: (data) => {
+      const cleanedData = {
+        ...data,
+        requiredDocs: (data.requiredDocs || []).filter((doc) => doc.docName?.trim()),
+        taskTemplate: (data.taskTemplate || [])
+          .filter((task) => task.title?.trim())
+          .map((task, index) => ({ ...task, title: task.title.trim(), order: index + 1 })),
+        deliverables: (data.deliverables || []).filter((item) => item?.trim()),
+      };
+      return editingId
+        ? serviceAPI.update(editingId, cleanedData)
+        : serviceAPI.create(cleanedData);
+    },
     onSuccess: () => {
       toast.success(
         editingId
@@ -91,7 +143,7 @@ export default function ProviderServicesPage() {
       qc.invalidateQueries({ queryKey: ["provider-services"] });
       setShowForm(false);
       setEditingId(null);
-      reset();
+      resetServiceForm();
     },
     onError: (err) =>
       toast.error(err.response?.data?.message || "Failed to save service"),
@@ -116,7 +168,7 @@ export default function ProviderServicesPage() {
             onClick={() => {
               setShowForm(!showForm);
               setEditingId(null);
-              reset();
+              resetServiceForm();
             }}
             className="btn-primary flex items-center gap-2"
           >
@@ -410,10 +462,7 @@ export default function ProviderServicesPage() {
                 </div>
                 <div className="flex gap-2 shrink-0">
                   <button
-                    onClick={() => {
-                      setEditingId(service._id);
-                      setShowForm(true);
-                    }}
+                    onClick={() => openEdit(service)}
                     className="p-2 hover:bg-gray-100 rounded-xl transition-colors"
                   >
                     <Edit className="w-4 h-4 text-gray-500" />

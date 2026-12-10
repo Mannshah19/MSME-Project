@@ -4,8 +4,12 @@ const ServiceRequest = require('../models/ServiceRequest');
 const Payment = require('../models/Payment');
 const Subscription = require('../models/Subscription');
 const Service = require('../models/Service');
-const { sendEmail, emailTemplates } = require('../utils/email');
+const { emailTemplates } = require('../utils/email');
 const { createNotification } = require('../utils/notification');
+
+const dispatchUserUpdate = ({ userId, email, subject, html, type, title, message, link, relatedId }) => {
+  void createNotification({ userId, type, title, message, link, relatedId, emailSubject: subject, emailHtml: html });
+};
 
 exports.getDashboard = async (req, res, next) => {
   try {
@@ -45,17 +49,36 @@ exports.getProviders = async (req, res, next) => {
 exports.verifyProvider = async (req, res, next) => {
   try {
     const { verificationStatus, verificationRemarks } = req.body;
-    const provider = await Provider.findByIdAndUpdate(req.params.id, { verificationStatus, verificationRemarks }, { new: true }).populate('userId', 'name email');
+    const provider = await Provider.findByIdAndUpdate(req.params.id, { verificationStatus, verificationRemarks }, { new: true });
     if (!provider) return res.status(404).json({ success: false, message: 'Provider not found' });
 
-    if (verificationStatus === 'verified') {
-      await sendEmail({ to: provider.userId.email, subject: 'Profile Verified - VyaparSetu', html: emailTemplates.providerVerified(provider.userId.name) }).catch(() => {});
-      await createNotification({ userId: provider.userId._id, type: 'provider_verified', title: 'Profile Verified!', message: 'Your professional profile has been verified. You can now receive client requests.', link: '/provider/dashboard' });
-    } else if (verificationStatus === 'rejected') {
-      await createNotification({ userId: provider.userId._id, type: 'provider_verified', title: 'Profile Verification Update', message: `Your profile verification was not approved. Reason: ${verificationRemarks}`, link: '/provider/profile' });
-    }
-
     res.json({ success: true, data: provider });
+
+    void Provider.findById(provider._id).populate('userId', 'name email').then((updatedProvider) => {
+      if (!updatedProvider?.userId) return;
+      const isVerified = verificationStatus === 'verified';
+      const isRejected = verificationStatus === 'rejected';
+      const isSuspended = verificationStatus === 'suspended';
+      dispatchUserUpdate({
+        userId: updatedProvider.userId._id,
+        email: updatedProvider.userId.email,
+        subject: isVerified ? 'Profile Verified - VyaparSetu' : 'Profile Status Update - VyaparSetu',
+        html: isVerified
+          ? emailTemplates.providerVerified(updatedProvider.userId.name)
+          : isRejected
+            ? emailTemplates.providerRejected(updatedProvider.userId.name, verificationRemarks)
+            : emailTemplates.providerSuspended(updatedProvider.userId.name),
+        type: 'provider_verified',
+        title: isVerified ? 'Profile Verified!' : 'Profile Verification Update',
+        message: isVerified
+          ? 'Your professional profile has been verified. You can now receive client requests.'
+          : isRejected
+            ? `Your profile verification was not approved. Reason: ${verificationRemarks || 'Please review your details.'}`
+            : 'Your professional profile has been suspended by the admin team.',
+        link: isVerified ? '/provider/dashboard' : '/provider/profile',
+        relatedId: provider._id,
+      });
+    }).catch((err) => console.error('Provider notification lookup failed:', err.message));
   } catch (err) { next(err); }
 };
 
@@ -100,10 +123,11 @@ exports.updatePayoutStatus = async (req, res, next) => {
     await payment.save();
 
     const provider = await Provider.findById(payment.providerId).select('userId displayName');
-    if (provider?.userId)
-      await createNotification({ userId: provider.userId, type: 'payment_success', title: 'Payout Status Updated', message: `Your payout for ₹${payment.providerAmount} is marked ${payoutStatus}.`, link: '/provider/earnings', relatedId: payment._id });
-
     res.json({ success: true, data: payment });
+
+    if (provider?.userId) {
+      void createNotification({ userId: provider.userId, type: 'payment_success', title: 'Payout Status Updated', message: `Your payout for ₹${payment.providerAmount} is marked ${payoutStatus}.`, link: '/provider/earnings', relatedId: payment._id });
+    }
   } catch (err) { next(err); }
 };
 
@@ -127,6 +151,27 @@ exports.approveService = async (req, res, next) => {
     const service = await Service.findByIdAndUpdate(req.params.id, { approvalStatus: req.body.approvalStatus }, { new: true });
     if (!service) return res.status(404).json({ success: false, message: 'Service not found' });
     res.json({ success: true, data: service });
+
+    void Service.findById(service._id).populate({ path: 'providerId', populate: { path: 'userId', select: 'name email' } }).then((updatedService) => {
+      const user = updatedService?.providerId?.userId;
+      if (!user) return;
+      const isApproved = req.body.approvalStatus === 'approved';
+      dispatchUserUpdate({
+        userId: user._id,
+        email: user.email,
+        subject: isApproved ? 'Service Approved - VyaparSetu' : 'Service Review Update - VyaparSetu',
+        html: isApproved
+          ? emailTemplates.serviceApproved(user.name, updatedService.title)
+          : emailTemplates.serviceRejected(user.name, updatedService.title),
+        type: 'service_update',
+        title: isApproved ? 'Service Approved' : 'Service Needs Updates',
+        message: isApproved
+          ? `${updatedService.title} is now visible in the marketplace.`
+          : `${updatedService.title} was not approved. Please review and update it.`,
+        link: '/provider/services',
+        relatedId: updatedService._id,
+      });
+    }).catch((err) => console.error('Service notification lookup failed:', err.message));
   } catch (err) { next(err); }
 };
 
@@ -147,5 +192,17 @@ exports.toggleUserStatus = async (req, res, next) => {
     user.isActive = !user.isActive;
     await user.save();
     res.json({ success: true, data: user });
+
+    dispatchUserUpdate({
+      userId: user._id,
+      email: user.email,
+      subject: 'Account Status Update - VyaparSetu',
+      html: emailTemplates.accountStatusChanged(user.name, user.isActive),
+      type: 'account_update',
+      title: user.isActive ? 'Account Reactivated' : 'Account Suspended',
+      message: user.isActive ? 'Your account is active again.' : 'Your account has been temporarily suspended.',
+      link: '/dashboard',
+      relatedId: user._id,
+    });
   } catch (err) { next(err); }
 };

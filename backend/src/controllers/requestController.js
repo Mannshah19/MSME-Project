@@ -4,7 +4,6 @@ const Task = require('../models/Task');
 const Document = require('../models/Document');
 const Provider = require('../models/Provider');
 const { createNotification } = require('../utils/notification');
-const { sendEmail, emailTemplates } = require('../utils/email');
 
 exports.createRequest = async (req, res, next) => {
   try {
@@ -30,8 +29,9 @@ exports.createRequest = async (req, res, next) => {
       status: 'pending_payment',
     });
 
-    if (service.taskTemplate?.length) {
-      await Task.insertMany(service.taskTemplate.map(t => ({ requestId: request._id, title: t.title, order: t.order, description: t.description })));
+    const taskTemplate = (service.taskTemplate || []).filter(task => task.title?.trim());
+    if (taskTemplate.length) {
+      await Task.insertMany(taskTemplate.map(t => ({ requestId: request._id, title: t.title.trim(), order: t.order, description: t.description })));
     }
 
     await createNotification({ userId: req.user._id, type: 'request_update', title: 'Request Created', message: `Your request ${request.requestNumber} has been created. Complete payment to proceed.`, link: `/requests/${request._id}`, relatedId: request._id });
@@ -108,7 +108,6 @@ exports.updateRequestStatus = async (req, res, next) => {
     if (req.body.status === 'completed') {
       request.completedAt = new Date();
       await request.save();
-      await sendEmail({ to: req.user.email, subject: 'Service Completed - VyaparSetu', html: emailTemplates.taskCompleted(request.requestNumber) }).catch(() => {});
     }
 
     res.json({ success: true, data: request });

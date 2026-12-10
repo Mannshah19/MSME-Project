@@ -3,10 +3,8 @@ const Service = require('../models/Service');
 const ServiceRequest = require('../models/ServiceRequest');
 const Task = require('../models/Task');
 const Payment = require('../models/Payment');
-const User = require('../models/User');
 const Razorpay = require('razorpay');
 const { createNotification } = require('../utils/notification');
-const { sendEmail, emailTemplates } = require('../utils/email');
 
 const razorpay = new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -51,8 +49,9 @@ const createSubscriptionRequest = async (subscription, dueDate, reuseExisting = 
     dueDate,
   });
 
-  if (service.taskTemplate?.length)
-    await Task.insertMany(service.taskTemplate.map(t => ({ requestId: request._id, title: t.title, order: t.order, description: t.description })));
+  const taskTemplate = (service.taskTemplate || []).filter(task => task.title?.trim());
+  if (taskTemplate.length)
+    await Task.insertMany(taskTemplate.map(t => ({ requestId: request._id, title: t.title.trim(), order: t.order, description: t.description })));
 
   await createNotification({ userId: subscription.userId, type: 'subscription_renewal', title: 'Subscription Request Ready', message: `Your subscription request ${request.requestNumber} is ready for documents.`, link: `/requests/${request._id}`, relatedId: request._id });
   return request;
@@ -67,10 +66,7 @@ exports.processSubscriptionCharge = async ({ subscriptionEntity, paymentEntity }
   const paymentId = paymentEntity?.id;
   let payment = paymentId ? await Payment.findOne({ gatewayPaymentId: paymentId }) : null;
   const initialPayment = !payment && await Payment.findOne({ subscriptionId: subscription._id, status: 'created' }).sort('createdAt');
-  let shouldSendEmail = false;
-
   if (initialPayment) {
-    shouldSendEmail = true;
     payment = initialPayment;
     payment.gatewayPaymentId = paymentId || payment.gatewayPaymentId;
     payment.status = 'paid';
@@ -80,7 +76,6 @@ exports.processSubscriptionCharge = async ({ subscriptionEntity, paymentEntity }
     payment.requestId = request._id;
     await payment.save();
   } else if (!payment) {
-    shouldSendEmail = true;
     payment = await Payment.create({
       subscriptionId: subscription._id,
       userId: subscription.userId,
@@ -98,10 +93,6 @@ exports.processSubscriptionCharge = async ({ subscriptionEntity, paymentEntity }
     subscription.nextBillingDate = getNextBillingDate(subscription.billingCycle);
     subscription.completedCycles += 1;
   }
-
-  const user = await User.findById(subscription.userId).select('name email');
-  if (shouldSendEmail && user?.email && payment?.gatewayPaymentId)
-    await sendEmail({ to: user.email, subject: 'Subscription payment received - VyaparSetu', html: emailTemplates.paymentConfirmation(user.name, subscription.amount, payment.gatewayPaymentId) }).catch(() => {});
 
   subscription.status = 'active';
   subscription.autoRenew = true;
@@ -200,6 +191,14 @@ exports.updateSubscriptionStatus = async (req, res, next) => {
     await sub.save();
 
     res.json({ success: true, data: sub });
+    void createNotification({
+      userId: sub.userId,
+      type: 'subscription_renewal',
+      title: `Subscription ${status}`,
+      message: `Your subscription is now ${status}.`,
+      link: '/subscriptions',
+      relatedId: sub._id,
+    });
   } catch (err) { next(err); }
 };
 
@@ -220,8 +219,9 @@ exports.renewSubscription = async (subscriptionId) => {
     dueDate: sub.nextBillingDate,
   });
 
-  if (sub.serviceId.taskTemplate?.length)
-    await Task.insertMany(sub.serviceId.taskTemplate.map(t => ({ requestId: request._id, title: t.title, order: t.order, description: t.description })));
+  const taskTemplate = (sub.serviceId.taskTemplate || []).filter(task => task.title?.trim());
+  if (taskTemplate.length)
+    await Task.insertMany(taskTemplate.map(t => ({ requestId: request._id, title: t.title.trim(), order: t.order, description: t.description })));
 
   sub.nextBillingDate = getNextBillingDate(sub.billingCycle);
   sub.completedCycles += 1;

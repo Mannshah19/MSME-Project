@@ -7,6 +7,9 @@ const { sendEmail, emailTemplates } = require('../utils/email');
 
 exports.register = async (req, res, next) => {
   try {
+    if (mongoose.connection.readyState !== 1)
+      return res.status(503).json({ success: false, message: 'Database is temporarily unavailable. Please try again shortly.' });
+
     const { name, password, confirmPassword, phone, role, businessName, gstin, qualification, regNumber, displayName } = req.body;
     const emailAddress = req.body.email?.trim().toLowerCase();
     if (!emailAddress) return res.status(400).json({ success: false, message: 'Email is required' });
@@ -29,6 +32,9 @@ exports.register = async (req, res, next) => {
 
 exports.login = async (req, res, next) => {
   try {
+    if (mongoose.connection.readyState !== 1)
+      return res.status(503).json({ success: false, message: 'Database is temporarily unavailable. Please try again shortly.' });
+
     const emailAddress = req.body.email?.trim().toLowerCase();
     const { password } = req.body;
     const user = await User.findOne({ email: emailAddress }).select('+passwordHash');

@@ -37,10 +37,11 @@ exports.getRecommendedServices = async (req, res, next) => {
 
 exports.getServices = async (req, res, next) => {
   try {
-    const { category, pricingType, minPrice, maxPrice, search, sort = '-createdAt', page = 1, limit = 12, approvalStatus } = req.query;
+    const { category, providerId, pricingType, minPrice, maxPrice, search, sort = '-createdAt', page = 1, limit = 12, approvalStatus } = req.query;
     const query = { approvalStatus: approvalStatus || 'approved', isActive: true };
 
     if (category) query.categoryId = category;
+    if (providerId) query.providerId = providerId;
     if (pricingType) query.pricingType = pricingType;
     if (minPrice || maxPrice) query.price = { ...(minPrice && { $gte: Number(minPrice) }), ...(maxPrice && { $lte: Number(maxPrice) }) };
     if (search) query.$text = { $search: search };

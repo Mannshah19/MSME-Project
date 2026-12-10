@@ -110,7 +110,7 @@ export default function ProvidersPage() {
                 transition={{ delay: i * 0.05 }}
               >
                 <Link
-                  to="/services"
+                  to={`/services?providerId=${provider._id}`}
                   className="card-hover group block h-full p-6"
                 >
                   <div className="flex items-start gap-4">

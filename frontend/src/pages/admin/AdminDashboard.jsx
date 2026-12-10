@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -38,6 +39,7 @@ const sidebarLinks = [
 
 export default function AdminDashboard() {
   const qc = useQueryClient();
+  const [pendingProviderId, setPendingProviderId] = useState(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-dashboard"],
@@ -53,13 +55,17 @@ export default function AdminDashboard() {
   });
 
   const verifyProvider = useMutation({
-    mutationFn: ({ id, data }) => adminAPI.verifyProvider(id, data),
+    mutationFn: ({ id, data }) => {
+      setPendingProviderId(id);
+      return adminAPI.verifyProvider(id, data);
+    },
     onSuccess: () => {
       toast.success("Provider status updated");
       qc.invalidateQueries(["admin-providers"]);
       qc.invalidateQueries(["admin-dashboard"]);
     },
     onError: () => toast.error("Action failed"),
+    onSettled: () => setPendingProviderId(null),
   });
 
   const dash = data?.data;
@@ -179,9 +185,10 @@ export default function AdminDashboard() {
                           data: { verificationStatus: "verified" },
                         })
                       }
-                      className="bg-[#dce9e7] px-3 py-1.5 text-xs font-medium text-[#183a37] transition-colors hover:bg-[#b8d0cb]"
+                      disabled={verifyProvider.isPending}
+                      className="bg-[#dce9e7] px-3 py-1.5 text-xs font-medium text-[#183a37] transition-colors hover:bg-[#b8d0cb] disabled:cursor-wait disabled:opacity-60"
                     >
-                      ✓ Approve
+                      {pendingProviderId === provider._id ? "Approving..." : "✓ Approve"}
                     </button>
                     <button
                       onClick={() =>
@@ -193,9 +200,10 @@ export default function AdminDashboard() {
                           },
                         })
                       }
-                      className="bg-[#f3e0d7] px-3 py-1.5 text-xs font-medium text-[#c44900] transition-colors hover:bg-[#efd6ac]"
+                      disabled={verifyProvider.isPending}
+                      className="bg-[#f3e0d7] px-3 py-1.5 text-xs font-medium text-[#c44900] transition-colors hover:bg-[#efd6ac] disabled:cursor-wait disabled:opacity-60"
                     >
-                      ✗ Reject
+                      {pendingProviderId === provider._id ? "Rejecting..." : "✗ Reject"}
                     </button>
                     <Link
                       to={`/admin/providers/${provider._id}`}

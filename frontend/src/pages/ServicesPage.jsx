@@ -89,6 +89,7 @@ export default function ServicesPage() {
 
   const filters = {
     category: searchParams.get("category") || "",
+    providerId: searchParams.get("providerId") || "",
     pricingType: searchParams.get("pricingType") || "",
     minPrice: searchParams.get("minPrice") || "",
     maxPrice: searchParams.get("maxPrice") || "",
@@ -118,12 +119,13 @@ export default function ServicesPage() {
 
   const activeCount = [
     filters.category,
+    filters.providerId,
     filters.pricingType,
     filters.minPrice,
     filters.maxPrice,
   ].filter(Boolean).length;
   const liveServices = data?.data || [];
-  const showingFallback = isError || (!isLoading && liveServices.length === 0);
+  const showingFallback = !filters.providerId && (isError || (!isLoading && liveServices.length === 0));
   const services = showingFallback ? FALLBACK_SERVICES : liveServices;
 
   return (

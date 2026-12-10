@@ -3,7 +3,6 @@ const ServiceRequest = require('../models/ServiceRequest');
 const Provider = require('../models/Provider');
 const Task = require('../models/Task');
 const { createNotification } = require('../utils/notification');
-const { sendEmail, emailTemplates } = require('../utils/email');
 
 const getFileUrl = (req, file) => file.path.startsWith('http')
   ? file.path
@@ -90,9 +89,6 @@ exports.verifyDocument = async (req, res, next) => {
       link: `/requests/${request._id}`,
       relatedId: request._id,
     });
-
-    if (verificationStatus === 'verified')
-      await sendEmail({ to: request.userId.email, subject: 'Document Verified - VyaparSetu', html: emailTemplates.documentVerified(doc.docType) }).catch(() => {});
 
     const requestDocuments = await Document.find({ requestId: request._id, isDeliverable: false });
     if (verificationStatus === 're_upload_requested' || verificationStatus === 'rejected') {

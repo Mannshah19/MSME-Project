@@ -32,6 +32,7 @@ const sidebarLinks = [
 export default function AdminUsersPage() {
   const qc = useQueryClient();
   const [roleFilter, setRoleFilter] = useState("user");
+  const [pendingUserId, setPendingUserId] = useState(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-users", roleFilter],
@@ -40,12 +41,16 @@ export default function AdminUsersPage() {
   });
 
   const toggle = useMutation({
-    mutationFn: adminAPI.toggleUser,
+    mutationFn: (id) => {
+      setPendingUserId(id);
+      return adminAPI.toggleUser(id);
+    },
     onSuccess: () => {
       toast.success("User status updated");
       qc.invalidateQueries(["admin-users"]);
     },
     onError: () => toast.error("Action failed"),
+    onSettled: () => setPendingUserId(null),
   });
 
   return (
@@ -109,9 +114,10 @@ export default function AdminUsersPage() {
                   {u.role !== "admin" && (
                     <button
                       onClick={() => toggle.mutate(u._id)}
-                      className={`flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl font-medium transition-colors ${u.isActive ? "bg-red-100 text-red-700 hover:bg-red-200" : "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"}`}
+                      disabled={toggle.isPending}
+                      className={`flex items-center gap-1.5 text-xs px-3 py-2 rounded-xl font-medium transition-colors disabled:opacity-60 disabled:cursor-wait ${u.isActive ? "bg-red-100 text-red-700 hover:bg-red-200" : "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"}`}
                     >
-                      {u.isActive ? (
+                      {pendingUserId === u._id ? <Spinner size="sm" /> : u.isActive ? (
                         <>
                           <UserX className="w-3.5 h-3.5" />
                           Suspend
