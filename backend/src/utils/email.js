@@ -1,16 +1,20 @@
 const nodemailer = require('nodemailer');
 
-const smtpPort = Number(process.env.EMAIL_PORT || 587);
+const smtpProvider = process.env.EMAIL_PROVIDER || 'gmail';
+const smtpPort = Number(process.env.EMAIL_PORT || (smtpProvider === 'resend' ? 465 : 587));
 const smtpSecure = process.env.EMAIL_SECURE === 'true' || smtpPort === 465;
+const smtpHost = process.env.EMAIL_HOST || (smtpProvider === 'resend' ? 'smtp.resend.com' : 'smtp.gmail.com');
+const smtpUser = process.env.EMAIL_USER || (smtpProvider === 'resend' ? 'resend' : '');
+const smtpPass = (process.env.EMAIL_PASS || process.env.RESEND_API_KEY || '').replace(/\s+/g, '');
 
 const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST || 'smtp.gmail.com',
+  host: smtpHost,
   port: smtpPort,
   secure: smtpSecure,
   requireTLS: !smtpSecure,
   auth: {
-    user: process.env.EMAIL_USER,
-    pass: (process.env.EMAIL_PASS || '').replace(/\s+/g, ''),
+    user: smtpUser,
+    pass: smtpPass,
   },
   connectionTimeout: 5000,
   greetingTimeout: 5000,
@@ -18,10 +22,9 @@ const transporter = nodemailer.createTransport({
 });
 
 const sendEmail = async ({ to, subject, html }) => {
-  const configured = process.env.EMAIL_USER &&
-    process.env.EMAIL_PASS &&
-    !process.env.EMAIL_USER.startsWith('your_') &&
-    !process.env.EMAIL_PASS.startsWith('your_');
+  const configured = smtpUser && smtpPass &&
+    !smtpUser.startsWith('your_') &&
+    !smtpPass.startsWith('your_');
   if (!configured) return false;
 
   await transporter.sendMail({
