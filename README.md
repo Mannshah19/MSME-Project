@@ -62,6 +62,10 @@ npm run dev
 
 ---
 
+## Demo Video
+
+[▶ Watch Demo Video](https://drive.google.com/file/d/1lCadLOMK444vBhvLkLa7cUToE-7y49tr/view?usp=sharing)
+
 ## User Roles
 
 | Role | Access |
